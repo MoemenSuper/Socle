@@ -7,6 +7,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
 import java.time.LocalDate;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 @Entity
 public class Maintenance {
@@ -14,17 +16,18 @@ public class Maintenance {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull(message = "La date est obligatoire")
     private LocalDate datePrevue;
 
     private LocalDate dateRealisation;
-
+    @Positive(message = "La périodicité doit être un nombre positif")
     private int periodiciteJours;
-
+    @NotNull(message = "Le statut est obligatoire")
     @Enumerated(EnumType.STRING)
     private StatutMaintenance statut;
 
     public boolean estEnRetard() {
-        return statut == StatutMaintenance.PLANIFIEE && datePrevue.isBefore(LocalDate.now());
+        return datePrevue != null && statut == StatutMaintenance.PLANIFIEE && datePrevue.isBefore(LocalDate.now());
     }
 
     public Long getId() {
