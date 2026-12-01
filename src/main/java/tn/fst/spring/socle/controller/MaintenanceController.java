@@ -65,4 +65,12 @@ public class MaintenanceController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/en-retard")
+    public ResponseEntity<List<Maintenance>> obtenirMaintenancesEnRetard() {
+
+        List<Maintenance> maintenances = maintenanceService.obtenirMaintenancesEnRetard();
+
+        return ResponseEntity.ok(maintenances);
+    }
+
 }
