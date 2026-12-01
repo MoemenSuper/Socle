@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import java.util.List;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import tn.fst.spring.socle.entity.Maintenance;
 
 @RestController
@@ -44,4 +45,15 @@ public class MaintenanceController {
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Maintenance> modifierMaintenance(
+            @PathVariable Long id,
+            @RequestBody Maintenance maintenance) {
+
+        Maintenance maintenanceModifiee = maintenanceService.modifierMaintenance(id, maintenance);
+
+        return ResponseEntity.ok(maintenanceModifiee);
+    }
+    
 }
