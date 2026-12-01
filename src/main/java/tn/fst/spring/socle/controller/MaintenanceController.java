@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import java.util.List;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import tn.fst.spring.socle.entity.Maintenance;
 
 @RestController
@@ -55,5 +56,13 @@ public class MaintenanceController {
 
         return ResponseEntity.ok(maintenanceModifiee);
     }
-    
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> supprimerMaintenance(@PathVariable Long id) {
+
+        maintenanceService.supprimerMaintenance(id);
+
+        return ResponseEntity.noContent().build();
+    }
+
 }
