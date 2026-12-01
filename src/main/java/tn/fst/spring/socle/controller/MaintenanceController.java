@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import tn.fst.spring.socle.entity.Maintenance;
-
+import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/api/maintenances")
 public class MaintenanceController {
@@ -25,7 +25,7 @@ public class MaintenanceController {
     }
 
     @PostMapping
-    public ResponseEntity<Maintenance> ajouterMaintenance(@RequestBody Maintenance maintenance) {
+    public ResponseEntity<Maintenance> ajouterMaintenance(@Valid @RequestBody Maintenance maintenance) {
 
         Maintenance nouvelleMaintenance = maintenanceService.ajouterMaintenance(maintenance);
         return ResponseEntity.status(HttpStatus.CREATED).body(nouvelleMaintenance);
@@ -50,7 +50,7 @@ public class MaintenanceController {
     @PutMapping("/{id}")
     public ResponseEntity<Maintenance> modifierMaintenance(
             @PathVariable Long id,
-            @RequestBody Maintenance maintenance) {
+            @Valid @RequestBody Maintenance maintenance) {
 
         Maintenance maintenanceModifiee = maintenanceService.modifierMaintenance(id, maintenance);
 
