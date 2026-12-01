@@ -8,7 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-
+import org.springframework.web.bind.annotation.GetMapping;
+import java.util.List;
 import tn.fst.spring.socle.entity.Maintenance;
 
 @RestController
@@ -25,5 +26,12 @@ public class MaintenanceController {
 
         Maintenance nouvelleMaintenance = maintenanceService.ajouterMaintenance(maintenance);
         return ResponseEntity.status(HttpStatus.CREATED).body(nouvelleMaintenance);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<Maintenance>> obtenirToutesLesMaintenances() {
+        List<Maintenance> maintenances = maintenanceService.obtenirToutesLesMaintenances();
+
+        return ResponseEntity.ok(maintenances);
     }
 }
