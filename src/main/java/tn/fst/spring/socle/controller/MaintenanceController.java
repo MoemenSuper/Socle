@@ -1,0 +1,29 @@
+package tn.fst.spring.socle.controller;
+
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import tn.fst.spring.socle.service.IMaintenanceService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+import tn.fst.spring.socle.entity.Maintenance;
+
+@RestController
+@RequestMapping("/api/maintenances")
+public class MaintenanceController {
+    private final IMaintenanceService maintenanceService;
+
+    public MaintenanceController(IMaintenanceService maintenanceService) {
+        this.maintenanceService = maintenanceService;
+    }
+
+    @PostMapping
+    public ResponseEntity<Maintenance> ajouterMaintenance(@RequestBody Maintenance maintenance) {
+
+        Maintenance nouvelleMaintenance = maintenanceService.ajouterMaintenance(maintenance);
+        return ResponseEntity.status(HttpStatus.CREATED).body(nouvelleMaintenance);
+    }
+}
