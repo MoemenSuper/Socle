@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import java.util.List;
+import org.springframework.web.bind.annotation.PathVariable;
 import tn.fst.spring.socle.entity.Maintenance;
 
 @RestController
@@ -33,5 +34,14 @@ public class MaintenanceController {
         List<Maintenance> maintenances = maintenanceService.obtenirToutesLesMaintenances();
 
         return ResponseEntity.ok(maintenances);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Maintenance> obtenirMaintenanceParId(
+            @PathVariable Long id) {
+
+        return maintenanceService.obtenirMaintenanceParId(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 }
