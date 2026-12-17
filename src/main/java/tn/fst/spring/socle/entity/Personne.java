@@ -15,6 +15,9 @@ public abstract class Personne {
     private String prenom;
     private String email;
 
+    protected Personne() {
+    }
+
     //getters
     public Long getId() {
         return id;
