@@ -15,4 +15,6 @@ public interface IMaintenanceService {
     void supprimerMaintenance(Long id);
 
     List<Maintenance> obtenirMaintenancesEnRetard();
+
+    Maintenance realiserMaintenance(Long id);
 }
