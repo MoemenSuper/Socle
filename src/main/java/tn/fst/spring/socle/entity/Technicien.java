@@ -14,7 +14,7 @@ public class Technicien extends Personne {
 
     private String telephone;
 
-    protected Technicien() {
+    public Technicien() {
     }
 
     //getters

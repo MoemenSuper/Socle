@@ -1,5 +1,6 @@
 package tn.fst.spring.socle.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +20,7 @@ public class TechnicienController {
     }
 
     @PostMapping
-    public ResponseEntity<Technicien> ajouterTechnicien(@RequestBody Technicien technicien) {
+    public ResponseEntity<Technicien> ajouterTechnicien(@Valid @RequestBody Technicien technicien) {
         return ResponseEntity.ok(technicienService.ajouterTechnicien(technicien));
     }
 
@@ -38,7 +39,7 @@ public class TechnicienController {
     @PutMapping("/{id}")
     public ResponseEntity<Technicien> modifierTechnicien(
             @PathVariable Long id,
-            @RequestBody Technicien technicien) {
+            @Valid @RequestBody Technicien technicien) {
         return ResponseEntity.ok(technicienService.modifierTechnicien(id, technicien));
     }
 

@@ -1,6 +1,7 @@
 package tn.fst.spring.socle.service.impl;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.fst.spring.socle.entity.Maintenance;
 import tn.fst.spring.socle.entity.StatutMaintenance;
 import tn.fst.spring.socle.repository.MaintenanceRepository;
@@ -44,6 +45,8 @@ public class MaintenanceServiceImpl implements IMaintenanceService {
         maintenanceExistante.setDateRealisation(maintenance.getDateRealisation());
         maintenanceExistante.setPeriodiciteJours(maintenance.getPeriodiciteJours());
         maintenanceExistante.setStatut(maintenance.getStatut());
+        maintenanceExistante.setEquipement(maintenance.getEquipement());
+        maintenanceExistante.setTechnicien(maintenance.getTechnicien());
 
         return maintenanceRepository.save(maintenanceExistante);
     }
@@ -62,5 +65,30 @@ public class MaintenanceServiceImpl implements IMaintenanceService {
         return maintenanceRepository.findByStatutAndDatePrevueBefore(
                 StatutMaintenance.PLANIFIEE,
                 LocalDate.now());
+    }
+
+    // Clôture la visite et planifie la suivante selon la périodicité
+    @Override
+    @Transactional
+    public Maintenance realiserMaintenance(Long id) {
+        Maintenance maintenance = maintenanceRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Maintenance introuvable avec l'identifiant : " + id));
+
+        if (maintenance.getStatut() != StatutMaintenance.PLANIFIEE) {
+            throw new IllegalStateException("Seule une maintenance planifiée peut être réalisée");
+        }
+
+        maintenance.setStatut(StatutMaintenance.REALISEE);
+        maintenance.setDateRealisation(LocalDate.now());
+        maintenanceRepository.save(maintenance);
+
+        Maintenance suivante = new Maintenance();
+        suivante.setDatePrevue(LocalDate.now().plusDays(maintenance.getPeriodiciteJours()));
+        suivante.setPeriodiciteJours(maintenance.getPeriodiciteJours());
+        suivante.setStatut(StatutMaintenance.PLANIFIEE);
+        suivante.setEquipement(maintenance.getEquipement());
+        suivante.setTechnicien(maintenance.getTechnicien());
+        return maintenanceRepository.save(suivante);
     }
 }
