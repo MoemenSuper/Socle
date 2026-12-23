@@ -1,7 +1,9 @@
 // Vue d'ensemble : le parc en 3D, puis ce qui demande une action.
-import { bd, affectationDe } from '../api.js';
+import { api, bd, trouver, affectationDe } from '../api.js';
 import { e, icone, priorite, etat, nomEq, nomP, genre, pluriel, relatif, dateCourte, joursAvant, ETATS, RANG } from '../outils.js';
-import { pages, actions, fiche } from '../navigation.js';
+import { pages, actions, fiche, tenter } from '../navigation.js';
+import { message, glyphe } from '../ui.js';
+import * as form from '../formulaires.js';
 import { Parc } from '../parc3d.js';
 
 let parc = null, canvas = null, filtre = null;
@@ -13,6 +15,20 @@ function groupes() {
   const reserve = { id: 'reserve', nom: 'Réserve', reserve: true, items: [] };
   for (const q of bd.equipements) (parDep.get(affectationDe(q.id)?.employe.departement?.id) ?? reserve).items.push(q);
   return [...parDep.values(), reserve];
+}
+
+/** Un appareil a été déposé sur un socle : on l'affecte, on le transfère ou on le rend. */
+async function deposer(q, idSocle) {
+  const a = affectationDe(q.id), refuser = texte => { parc.refuser(q.id); message(texte, { erreur: true }); };
+  if (idSocle === 'reserve') {
+    if (!await tenter(() => api('PUT', `affectations/${a.id}/restitution`), `${nomEq(q)} est de retour en réserve`)) parc.refuser(q.id);
+  } else {
+    const d = trouver('departements', idSocle.slice(1));
+    if (q.etat === 'EN_PANNE' || q.etat === 'REFORME') return refuser('Un équipement en panne ou réformé ne peut pas être affecté');
+    if (!bd.employes.some(p => p.departement?.id === d.id)) return refuser(`Aucun employé dans le département ${d.nom}`);
+    await form.affectation({ equipement: q, departement: d, rendre: a });
+  }
+  parc.relacher(q.id);
 }
 
 const compter = s => bd.equipements.filter(q => q.etat === s).length;
@@ -57,7 +73,7 @@ function garanties() {
   const l = bd.equipements.filter(q => q.etat !== 'REFORME' && q.dateFinGarantie && joursAvant(q.dateFinGarantie) <= 240)
     .sort((a, b) => a.dateFinGarantie.localeCompare(b.dateFinGarantie)).slice(0, 5);
   if (!l.length) return '<p class="vide">Aucune garantie n\'expire dans les huit prochains mois.</p>';
-  return `<ul class="lignes">${l.map((q, i) => `<li style="--i:${i}"><button data-a="equipement" data-id="${q.id}"><span class="glyphe">${icone(genre(q.type))}</span>
+  return `<ul class="lignes">${l.map((q, i) => `<li style="--i:${i}"><button data-a="equipement" data-id="${q.id}">${glyphe(q.type)}
     <span class="l-titre"><b>${e(nomEq(q))}</b><small class="serie">${e(q.numeroSerie)}</small></span><span class="l-fin ${joursAvant(q.dateFinGarantie) < 60 ? 'proche' : ''}">${relatif(q.dateFinGarantie)}</span></button></li>`).join('')}</ul>`;
 }
 
@@ -67,7 +83,7 @@ pages[''] = {
     <div class="scene-3d"></div>
     <div class="scene-texte"><h1>${phrase()}</h1><p>${suite()}</p>
       <div class="legende" role="group" aria-label="Filtrer le parc par état">${Object.entries(ETATS).map(([k, l]) => `<button data-a="filtre-parc" data-id="${k}" aria-pressed="${filtre === k}" class="puce puce-${k}"><i></i>${l}<b>${compter(k)}</b></button>`).join('')}</div>
-      <p class="scene-aide">Faites glisser pour tourner, cliquez sur un appareil pour ouvrir sa fiche.</p></div>
+      <p class="scene-aide">Glissez un appareil vers un autre socle pour l'affecter ou le rendre. Glissez le fond pour tourner.</p></div>
     <div class="etiquette" hidden></div></section>
     <div class="grille-accueil">
       <section class="g-tickets"><header><h2>Tickets à traiter</h2><a href="#/tickets">Tous les tickets</a></header>${aTraiter()}</section>
@@ -81,13 +97,14 @@ pages[''] = {
       canvas = document.createElement('canvas');
       canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'Parc informatique en 3D, un socle par département');
       try {
-        parc = new Parc(canvas, { survol: (...a) => canvas.survol(...a), choix: id => fiche('equipement', id) });
+        parc = new Parc(canvas, { survol: (...a) => canvas.survol(...a), choix: id => fiche('equipement', id), deposer });
         parc.theme(document.documentElement.dataset.theme === 'sombre');
       } catch (err) { console.warn(err.message); parc = null; }
     }
     if (!parc) { racine.querySelector('.scene').classList.add('sans-3d'); return; }
     canvas.survol = (q, pos, suit) => {
       etiq.hidden = !q; if (!q) return;
+      if (suit && !etiq.innerHTML) suit = false;
       if (!suit) { const a = affectationDe(q.id); etiq.innerHTML = `<b>${e(nomEq(q))}</b><span>${a ? e(nomP(a.employe)) : 'Non affecté'}</span>${etat(q.etat)}`; }
       etiq.style.transform = `translate(${pos.x}px, ${pos.y}px) translate(-50%, -100%)`;
     };
