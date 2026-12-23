@@ -4,6 +4,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
 import java.time.LocalDate;
@@ -25,6 +26,14 @@ public class Maintenance {
     @NotNull(message = "Le statut est obligatoire")
     @Enumerated(EnumType.STRING)
     private StatutMaintenance statut;
+
+    @NotNull(message = "L'équipement est obligatoire")
+    @ManyToOne
+    private Equipement equipement;
+
+    @NotNull(message = "Le technicien est obligatoire")
+    @ManyToOne
+    private Technicien technicien;
 
     public boolean estEnRetard() {
         return datePrevue != null && statut == StatutMaintenance.PLANIFIEE && datePrevue.isBefore(LocalDate.now());
@@ -64,5 +73,21 @@ public class Maintenance {
 
     public void setStatut(StatutMaintenance statut) {
         this.statut = statut;
+    }
+
+    public Equipement getEquipement() {
+        return equipement;
+    }
+
+    public void setEquipement(Equipement equipement) {
+        this.equipement = equipement;
+    }
+
+    public Technicien getTechnicien() {
+        return technicien;
+    }
+
+    public void setTechnicien(Technicien technicien) {
+        this.technicien = technicien;
     }
 }
