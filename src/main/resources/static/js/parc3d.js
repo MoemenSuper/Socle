@@ -2,6 +2,7 @@
 // Tout est construit avec une seule forme, un cube aux arêtes arrondies, dessinée une fois par boîte (instancing).
 // Deux passes : la profondeur vue du soleil (ombres), puis l'image vue de la caméra.
 import { calme, genre } from './outils.js';
+import { modele, cleModele } from './modeles.js';
 
 const lin = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
 const PALETTES = {
@@ -9,27 +10,22 @@ const PALETTES = {
   sombre: { haut: '#294439', bas: '#1d3229', reserve: '#0f7a5a', reserveBas: '#0b5d45', corps: '#a9bdb2', eteint: '#5d7368', platre: '#3b5348', papier: '#e8f0eb', actif: '#38e0a6', panne: '#ff5a36', encre: '#d9ebe1', encreR: '#eafaf2', ombre: [0, 0, 0, .55], ciel: .5, soleil: .75 },
 };
 
-// Boîtes de chaque appareil : [x, y, z, demi-largeur, demi-hauteur, demi-profondeur, matière]
-const FORMES = {
-  portable: [[0, .03, .1, .34, .03, .24, 'corps'], [0, .066, .06, .28, .006, .1, 'eteint'], [0, .3, -.15, .34, .25, .025, 'corps'], [0, .3, -.122, .3, .21, .006, 'ecran']],
-  ecran: [[0, .02, 0, .18, .02, .13, 'corps'], [0, .15, -.03, .035, .13, .03, 'corps'], [0, .5, 0, .42, .26, .03, 'corps'], [0, .5, .031, .385, .225, .006, 'ecran']],
-  fixe: [[0, .36, 0, .17, .36, .33, 'corps'], [0, .58, .331, .11, .012, .006, 'ecran'], [0, .5, .331, .11, .012, .006, 'eteint'], [0, .2, .331, .11, .12, .006, 'eteint']],
-  imprimante: [[0, .2, 0, .38, .2, .3, 'corps'], [0, .5, -.16, .24, .14, .012, 'papier'], [0, .1, .36, .24, .012, .1, 'papier'], [.24, .41, .2, .09, .014, .05, 'ecran']],
-  telephone: [[0, .04, 0, .15, .04, .13, 'eteint'], [0, .32, 0, .15, .26, .022, 'corps'], [0, .32, .023, .128, .225, .005, 'ecran']],
-  serveur: [[0, .52, 0, .3, .52, .32, 'corps'], ...[0, 1, 2, 3, 4].flatMap(i => [[0, .16 + i * .18, .321, .25, .06, .006, 'eteint'], [.17, .16 + i * .18, .33, .05, .014, .006, 'ecran']])],
-  autre: [[0, .24, 0, .28, .24, .28, 'corps'], [0, .49, 0, .06, .008, .28, 'ecran']],
-};
-const HAUTEUR = { portable: .56, ecran: .78, fixe: .74, imprimante: .64, telephone: .6, serveur: 1.06, autre: .5 };
+// Matières des appareils. Le thème sombre éclaircit les plus foncées pour qu'elles se détachent.
+const FIXES = { rouge: '#e3241c', papier: '#ffffff', blanc: '#eef0ef', blanc2: '#c9cfcc', ui: '#f4faf7', uiFond: '#0b5a44', uiGris: '#b9d3c7', uiVert: '#1fc48c', encreN: '#15171a', encreC: '#12a5dc', encreM: '#dc2f86', encreJ: '#f3c614', noir: '#0c0e10' };
+Object.assign(PALETTES.clair, FIXES, { metal: '#c3c8cb', metal2: '#959ca1', gris: '#4b5256', mat: '#23272a', touche: '#363c40', nuit: '#2d3a52', verre: '#5b676c' });
+Object.assign(PALETTES.sombre, FIXES, { metal: '#cfd4d6', metal2: '#9aa2a7', gris: '#646d72', mat: '#40474c', touche: '#555e63', nuit: '#50648a', verre: '#78868c' });
+const HAUTEUR = { portable: .56, ecran: .77, fixe: .77, imprimante: .48, telephone: .62, serveur: 1.06, autre: .5 };
 const H_SOCLE = .95;
 
 const VS_BOITE = `#version 300 es
 layout(location=0) in vec3 aCoin; layout(location=1) in vec3 aNorm;
-layout(location=2) in vec3 iPos; layout(location=3) in vec3 iDemi; layout(location=4) in vec2 iRot; layout(location=5) in vec4 iCol;
+layout(location=2) in vec3 iPos; layout(location=3) in vec3 iDemi; layout(location=4) in vec3 iRot; layout(location=5) in vec4 iCol;
 uniform mat4 uVue, uSoleil; out vec3 vN, vP; out vec4 vC, vS;
 void main(){
   float r=min(iRot.x,min(iDemi.x,min(iDemi.y,iDemi.z)));
   vec3 p=aCoin*(iDemi-r)+aNorm*r; float c=cos(iRot.y), s=sin(iRot.y);
-  mat3 R=mat3(c,0.,-s, 0.,1.,0., s,0.,c);
+  float d=cos(iRot.z), t=sin(iRot.z);
+  mat3 R=mat3(c,0.,-s, 0.,1.,0., s,0.,c)*mat3(1.,0.,0., 0.,d,t, 0.,-t,d);
   vP=R*p+iPos; vN=R*aNorm; vC=iCol; vS=uSoleil*vec4(vP,1.); gl_Position=uVue*vec4(vP,1.);
 }`;
 const OMBRE = `
@@ -75,7 +71,7 @@ function ortho(cible, vers, l, h, dx = 0, prof = 60) {
     -scal(x, cible) / l + dx, -scal(y, cible) / h, scal(z, cible) / prof, 1]) };
 }
 
-function cubeArrondi(s = 3) {
+function cubeArrondi(s = 2) {
   const sommets = [], indices = [], n = 2 * s + 2;
   for (let axe = 0; axe < 3; axe++) for (const cote of [-1, 1]) {
     const base = sommets.length / 6;
@@ -91,7 +87,7 @@ function cubeArrondi(s = 3) {
   return { sommets: new Float32Array(sommets), indices: new Uint16Array(indices) };
 }
 
-const FLOTS = 12, MAX = 4096;
+const FLOTS = 13, MAX = 8192;
 const SOLEIL = norme([-.5, 1, .62]);
 
 export class Parc {
@@ -134,7 +130,7 @@ export class Parc {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, cube.indices, gl.STATIC_DRAW);
     this.donnees = new Float32Array(MAX * FLOTS); this.bufInst = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bufInst); gl.bufferData(gl.ARRAY_BUFFER, this.donnees.byteLength, gl.DYNAMIC_DRAW);
-    [[2, 3, 0], [3, 3, 12], [4, 2, 24], [5, 4, 32]].forEach(([loc, n, o]) => {
+    [[2, 3, 0], [3, 3, 12], [4, 3, 24], [5, 4, 36]].forEach(([loc, n, o]) => {
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, FLOTS * 4, o); gl.vertexAttribDivisor(loc, 1);
     });
     this.vaoSol = gl.createVertexArray(); gl.bindVertexArray(this.vaoSol);
@@ -198,12 +194,13 @@ export class Parc {
   relacher(id) { const a = this.appareils.get(id); if (a) a.porte = null; this.reveiller(); }
   refuser(id) { const a = this.appareils.get(id); if (a) { a.porte = null; a.refus = performance.now(); } this.reveiller(); }
   /** Image fixe d'un appareil, pour les vignettes. */
-  photo(genre, sombre, taille = 144) {
+  photo(q, sombre, taille = 144) {
+    const g = genre(q.type); this.studio = true;
     this.palette = sombre ? PALETTES.sombre : PALETTES.clair; this.socles.clear(); this.appareils.clear();
-    const a = { q: { etat: 'EN_SERVICE' }, genre, x: 0, y: 0, z: 0, e: 1, saut: 0, ne: -1e9, retard: 0, tour: 0 };
-    this.appareils.set(0, a); this.lacet = .62; this.tangage = .42; this.cible = [0, H_SOCLE + HAUTEUR[genre] / 2 - .02, 0];
+    const a = { q: { ...q, id: 0, etat: 'EN_SERVICE' }, genre: g, x: 0, y: 0, z: 0, e: 1, saut: 0, ne: -1e9, retard: 0, tour: 0 };
+    this.appareils.set(0, a); this.lacet = .62; this.tangage = .42; this.cible = [0, H_SOCLE + HAUTEUR[g] / 2 - .02, 0];
     this.canvas.width = this.canvas.height = taille; this.rayon = 1; this.decal = 0;
-    this.#rendre(performance.now(), taille, taille, { h: genre === 'serveur' ? .68 : .52 });
+    this.#rendre(performance.now(), taille, taille, { h: g === 'serveur' ? .68 : .52 });
     return this.canvas.toDataURL('image/png');
   }
   filtrer(etat) { this.filtre = etat; this.reveiller(); }
@@ -309,7 +306,7 @@ export class Parc {
     }
     this.lacetV = Math.min(1.35, Math.max(-.2, this.lacetV)); // les écrans restent face à nous
     vers(this, 'lacet', this.lacetV, 3.2);
-    const f = this.focus, but = f ? [f.x, H_SOCLE + .35, f.z] : [0, this.solo ? .8 + this.haut * .35 : .3, 0];
+    const f = this.focus, but = f ? [f.x, H_SOCLE + .35, f.z] : [0, this.solo ? .86 + this.haut * .32 : .3, 0];
     but.forEach((v, i) => vers(this.cible, i, v, 5)); vers(this, 'zoom', f ? .36 : 1, 5);
     // Décalage horizontal : à droite du titre, ou à gauche du volet quand une fiche est ouverte
     const L = this.canvas.clientWidth, d = L <= 900 ? 0 : f ? -500 / L : .3;
@@ -333,7 +330,7 @@ export class Parc {
   #remplir(t) {
     const P = this.palette, C = this.cache?.P === P ? this.cache : (this.cache = { P, c: Object.fromEntries(Object.entries(P).filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, lin(v)])) }), c = C.c;
     let n = 0; const D = this.donnees;
-    const boite = (x, y, z, l, h, p, r, a, col, em = 0) => { if (n < MAX) D.set([x, y, z, l, h, p, r, a, ...col, em], n++ * FLOTS); };
+    const boite = (x, y, z, l, h, p, r, a, col, em = 0, inc = 0) => { if (n < MAX) D.set([x, y, z, l, h, p, r, a, inc, ...col, em], n++ * FLOTS); };
     for (const s of this.socles.values()) {
       const l = s.l / 2, p = s.p / 2;
       boite(s.x, .09 + s.y, s.z, l + .16, .09, p + .16, .05, 0, this.socles.get(this.dessus) === s ? c.actif : s.reserve ? c.reserveBas : c.bas, this.socles.get(this.dessus) === s ? .8 : 0);
@@ -345,11 +342,13 @@ export class Parc {
       const cs = Math.cos(a.tour), sn = Math.sin(a.tour), e = a.e, y0 = H_SOCLE + a.y + a.saut, et = a.q.etat;
       if (et === 'EN_PANNE') boite(a.x, H_SOCLE + .004, a.z, .47 * e, .008, .47 * e, .01, 0, c.panne, .25 + .6 * bat);
       else if (a === this.focus || (a === this.vise && !a.porte && !this.solo)) boite(a.x, H_SOCLE + .004, a.z, .47, .008, .47, .01, 0, c.actif, .8);
-      for (const [x, y, z, l, h, p, m] of FORMES[a.genre]) {
-        let col = c[m] ?? c.eteint, em = 0;
+      for (const [x, y, z, l, h, p, m, inc = 0] of modele(a.q, this.solo || this.studio || a === this.focus)) {
+        if (et !== 'EN_SERVICE' && m.startsWith('ui')) continue; // rien ne s'affiche sur un écran éteint
+        let col = c[m], em = 0;
         if (et === 'REFORME') col = c.platre;
-        else if (m === 'ecran') { if (et === 'EN_SERVICE') { col = c.actif; em = .92; } else col = c.eteint; }
-        boite(a.x + (a.dx ?? 0) + (x * cs + z * sn) * e, y0 + y * e, a.z + (-x * sn + z * cs) * e, l * e, h * e, p * e, .022, a.tour, col, em);
+        else if (m === 'ecran') { if (et === 'EN_SERVICE') { col = c.actif; em = .92; } else col = c.noir; }
+        else if (m.startsWith('ui')) em = .92;
+        boite(a.x + (a.dx ?? 0) + (x * cs + z * sn) * e, y0 + y * e, a.z + (-x * sn + z * cs) * e, l * e, h * e, p * e, .02, a.tour, col, em, inc);
       }
     }
     return n;
@@ -392,7 +391,7 @@ export class Parc {
     const gl = this.gl, c = this.canvas;
     // Cadrage : sur grand écran, le parc se place à droite du titre
     const large = c.clientWidth > 900, part = large ? .66 : .94, asp = L / H, R = this.rayon + .3;
-    const h = photo?.h ?? (this.solo ? .75 + this.haut * .45 : Math.max(R / (asp * part), R * Math.sin(this.tangage) + .9) * this.zoom);
+    const h = photo?.h ?? (this.solo ? .6 + this.haut * .5 : Math.max(R / (asp * part), R * Math.sin(this.tangage) + .9) * this.zoom);
     const vers = [Math.sin(this.lacet) * Math.cos(this.tangage), Math.sin(this.tangage), Math.cos(this.lacet) * Math.cos(this.tangage)];
     const l = h * asp, dx = this.decal; this.cam = { ...ortho(this.cible, vers, l, h, dx), l, h, dx };
     const soleil = ortho([0, 0, 0], SOLEIL, R + 1, R + 1, 0, 40);
@@ -418,12 +417,12 @@ export class Parc {
   }
 }
 
-// ---- Vignettes : chaque type d'appareil photographié une fois par thème ----
+// ---- Vignettes : chaque modèle photographié une fois par thème ----
 const vues = new Map(); let studio;
-/** Renvoie l'image du genre, ou null si WebGL est indisponible (l'icône prend alors le relais). */
-export function vignette(g) {
-  const sombre = document.documentElement.dataset.theme === 'sombre', cle = g + sombre;
+/** Renvoie l'image d'un équipement, ou null si WebGL est indisponible (l'icône prend alors le relais). */
+export function vignette(q) {
+  const sombre = document.documentElement.dataset.theme === 'sombre', cle = cleModele(q) + '-' + sombre;
   if (studio === null) return null;
-  try { studio ??= new Parc(document.createElement('canvas')); if (!vues.has(cle)) vues.set(cle, studio.photo(g, sombre)); return vues.get(cle); }
+  try { studio ??= new Parc(document.createElement('canvas')); if (!vues.has(cle)) vues.set(cle, studio.photo(q, sombre)); return vues.get(cle); }
   catch { studio = null; return null; }
 }
