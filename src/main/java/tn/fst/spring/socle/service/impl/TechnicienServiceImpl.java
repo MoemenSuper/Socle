@@ -1,5 +1,6 @@
 package tn.fst.spring.socle.service.impl;
 
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import tn.fst.spring.socle.entity.Technicien;
 import tn.fst.spring.socle.repository.TechnicienRepository;
@@ -35,7 +36,8 @@ public class TechnicienServiceImpl implements ITechnicienService {
     @Override
     public Technicien modifierTechnicien(Long id, Technicien technicien) {
         Technicien existant = technicienRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Technicien introuvable"));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Technicien introuvable avec l'identifiant : " + id));
 
         existant.setNom(technicien.getNom());
         existant.setPrenom(technicien.getPrenom());
