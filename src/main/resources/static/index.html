@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Gestion du parc informatique et du support">
+  <title>Socle</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Outfit-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/ecrans.css">
+  <script>
+    // Avant le premier affichage, pour éviter un flash de la mauvaise couleur
+    document.documentElement.dataset.theme = localStorage.getItem('theme')
+      ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair');
+  </script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="saut" href="#vue" onclick="event.preventDefault(); document.getElementById('vue').focus()">Aller au contenu</a>
+  <header class="barre">
+    <a class="marque" href="#/" aria-label="Socle, vue d'ensemble">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path class="m1" d="M16 15 29 21.5 16 28 3 21.5z"/><path class="m2" d="M16 9.5 25 14v4.2L16 22.7 7 18.2V14z"/><path class="m3" d="M16 4l9 4.5v5.5l-9 4.5L7 14V8.5z"/></svg>Socle</a>
+    <nav aria-label="Écrans">
+      <span class="nav-actif" aria-hidden="true"></span>
+      <a href="#/">Vue d'ensemble</a><a href="#/equipements">Équipements</a><a href="#/equipe">Employés</a><a href="#/affectations">Affectations</a><a href="#/tickets">Tickets</a><a href="#/techniciens">Techniciens</a><a href="#/maintenance">Maintenance</a>
+    </nav>
+    <button class="bouton-recherche" data-a="recherche" aria-label="Rechercher"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><kbd>Ctrl K</kbd></button>
+    <button class="rond" id="theme" data-a="theme" aria-label="Changer de thème"></button>
+  </header>
+  <main id="vue" tabindex="-1"></main>
+  <dialog id="volet" aria-label="Fiche"></dialog>
+  <dialog id="recherche" aria-label="Recherche"><div><input type="text" role="combobox" aria-expanded="true" aria-controls="resultats" aria-label="Rechercher partout" placeholder="Un appareil, une personne, un ticket" autocomplete="off" spellcheck="false"><ul id="resultats" role="listbox" aria-label="Résultats"></ul></div></dialog>
+  <div id="messages" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>
