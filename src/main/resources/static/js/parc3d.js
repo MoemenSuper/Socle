@@ -43,7 +43,7 @@ float lumiere(vec4 s,float b){
 const FS_BOITE = `#version 300 es
 precision highp float; in vec3 vN,vP; in vec4 vC,vS; out vec4 o; uniform vec3 uL,uOeil; uniform vec2 uLum;${OMBRE}
 void main(){
-  vec3 n=normalize(vN); float d=max(dot(n,uL),0.), l=d>0.?lumiere(vS,.0016+.003*(1.-d)):0.;
+  vec3 n=normalize(vN); float d=max(dot(n,uL),0.), l=d>0.?lumiere(vS,.002+.008*(1.-d)):0.;
   float h=mix(.62,1.,n.y*.5+.5), ao=mix(.7,1.,smoothstep(0.,.55,vP.y));
   vec3 c=vC.rgb*(uLum.x*h*ao*vec3(.94,1.,.98)+uLum.y*d*l*vec3(1.06,1.,.92));
   c+=pow(max(dot(n,normalize(uL+uOeil)),0.),42.)*.1*l;
@@ -95,13 +95,14 @@ const FLOTS = 12, MAX = 4096;
 const SOLEIL = norme([-.5, 1, .62]);
 
 export class Parc {
-  constructor(canvas, { survol, choix }) {
-    this.canvas = canvas; this.survol = survol; this.choix = choix;
+  /** solo : un seul appareil sur un petit socle, qui tourne lentement (fiche d'un équipement). */
+  constructor(canvas, { survol = () => {}, choix = () => {}, deposer, solo = false } = {}) {
+    this.canvas = canvas; this.survol = survol; this.choix = choix; this.deposer = deposer; this.solo = solo;
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
     if (!gl) throw new Error('WebGL 2 indisponible');
     this.socles = new Map(); this.appareils = new Map();
     this.lacet = calme() ? .6 : 1.5; this.lacetV = .6; this.tangage = .56; this.elan = 0;
-    this.cible = [0, .3, 0]; this.zoom = 1; this.decal = null; this.focus = null; this.filtre = null; this.vise = null; this.dessus = null;
+    this.cible = [0, solo ? 1.02 : .3, 0]; this.zoom = 1; this.decal = null; this.focus = null; this.filtre = null; this.vise = null; this.dessus = null;
     this.naissance = performance.now(); this.palette = PALETTES.clair;
     this.#preparer(); this.#ecouter();
     this.visible = true;
@@ -155,8 +156,8 @@ export class Parc {
   /** groupes : [{ id, nom, reserve, items: [équipement] }]. Les objets déjà présents glissent vers leur nouvelle place. */
   maj(groupes) {
     const sizes = groupes.map(g => {
-      const n = g.items.length, c = Math.max(2, Math.ceil(Math.sqrt(n * 1.5))), r = Math.max(1, Math.ceil(n / c));
-      return { g, c, r, l: c * 1.08 + .5, p: r * 1.12 + .4 };
+      const n = g.items.length, c = Math.max(this.solo ? 1 : 2, Math.ceil(Math.sqrt(n * 1.5))), r = Math.max(1, Math.ceil(n / c));
+      return this.solo ? { g, c, r, l: 1.2, p: 1.12 } : { g, c, r, l: c * 1.08 + .5, p: r * 1.12 + .4 };
     });
     const parRang = sizes.length > 6 ? Math.ceil(sizes.length / 2) : 3, rangs = [];
     for (let i = 0; i < sizes.length; i += parRang) rangs.push(sizes.slice(i, i + parRang));
@@ -177,7 +178,7 @@ export class Parc {
         g.items.forEach((q, i) => {
           const lig = Math.floor(i / c), nb = lig === r - 1 ? g.items.length - lig * c : c;
           const b = { x: cx + (i % c - (nb - 1) / 2) * 1.08, z: cz + (lig - (r - 1) / 2) * 1.12 };
-          const a = this.appareils.get(q.id) ?? { ...b, y: calme() ? 0 : 5, vy: 0, e: calme() ? 1 : 0, saut: 0, ne: performance.now(), retard: this.premier ? 0 : 420 + ordre * 90 + i * 45, tour: ((q.id * 7919) % 100 / 100 - .5) * .34 };
+          const a = this.appareils.get(q.id) ?? { ...b, y: calme() ? 0 : 5, vy: 0, e: calme() ? 1 : 0, saut: 0, ne: performance.now(), retard: this.solo ? 120 : this.premier ? 0 : 420 + ordre * 90 + i * 45, tour: ((q.id * 7919) % 100 / 100 - .5) * .34 };
           Object.assign(a, { q, b, genre: genre(q.type) });
           this.appareils.set(q.id, a); vusA.add(q.id);
         });
@@ -187,11 +188,24 @@ export class Parc {
     });
     for (const k of this.socles.keys()) if (!vusS.has(k)) this.socles.delete(k);
     for (const k of this.appareils.keys()) if (!vusA.has(k)) this.appareils.delete(k);
+    if (this.solo) this.haut = HAUTEUR[genre(groupes[0].items[0].type)];
     this.premier = true; this.rayon = Math.hypot(lMax, pTot) / 2; this.emprise = [lMax, pTot];
     this.#textes(); this.reveiller();
   }
 
   theme(sombre) { this.palette = sombre ? PALETTES.sombre : PALETTES.clair; if (this.socles.size) this.#textes(); this.reveiller(); }
+  /** Rend la main à un appareil déposé : il rejoint sa place. */
+  relacher(id) { const a = this.appareils.get(id); if (a) a.porte = null; this.reveiller(); }
+  refuser(id) { const a = this.appareils.get(id); if (a) { a.porte = null; a.refus = performance.now(); } this.reveiller(); }
+  /** Image fixe d'un appareil, pour les vignettes. */
+  photo(genre, sombre, taille = 144) {
+    this.palette = sombre ? PALETTES.sombre : PALETTES.clair; this.socles.clear(); this.appareils.clear();
+    const a = { q: { etat: 'EN_SERVICE' }, genre, x: 0, y: 0, z: 0, e: 1, saut: 0, ne: -1e9, retard: 0, tour: 0 };
+    this.appareils.set(0, a); this.lacet = .62; this.tangage = .42; this.cible = [0, H_SOCLE + HAUTEUR[genre] / 2 - .02, 0];
+    this.canvas.width = this.canvas.height = taille; this.rayon = 1; this.decal = 0;
+    this.#rendre(performance.now(), taille, taille, { h: genre === 'serveur' ? .68 : .52 });
+    return this.canvas.toDataURL('image/png');
+  }
   filtrer(etat) { this.filtre = etat; this.reveiller(); }
   viser(id) { this.focus = id ? this.appareils.get(id) : null; this.reveiller(); }
 
@@ -214,12 +228,13 @@ export class Parc {
 
   #ecouter() {
     const c = this.canvas; let prise = null;
-    c.addEventListener('pointerdown', ev => { prise = { x: ev.clientX, y: ev.clientY, x0: ev.clientX, bouge: false, touch: ev.pointerType === 'touch' }; c.setPointerCapture(ev.pointerId); });
+    c.addEventListener('pointerdown', ev => { if (this.deposer) this.#pointer(ev); prise = { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, bouge: false, touch: ev.pointerType === 'touch' }; if (!prise.touch && this.deposer) prise.objet = this.vise; c.setPointerCapture(ev.pointerId); });
     c.addEventListener('pointermove', ev => {
       if (!prise) { this.#pointer(ev); return; }
       const dx = ev.clientX - prise.x, dy = ev.clientY - prise.y;
-      if (!prise.bouge && Math.abs(ev.clientX - prise.x0) < 5) return;
+      if (!prise.bouge && Math.hypot(ev.clientX - prise.x0, ev.clientY - prise.y0) < 5) return;
       if (!prise.bouge) { prise.bouge = true; this.#survoler(null); c.classList.add('saisi'); }
+      if (prise.objet) { this.#porter(prise.objet, ev); return; }
       this.lacetV -= dx * .006; this.elan = -dx * .006;
       if (!prise.touch) this.tangage = Math.min(1.15, Math.max(.3, this.tangage + dy * .004));
       prise.x = ev.clientX; prise.y = ev.clientY; this.reveiller();
@@ -227,6 +242,7 @@ export class Parc {
     const fin = ev => {
       if (!prise) return;
       if (!prise.bouge && ev.type === 'pointerup') { this.#pointer(ev); const a = this.vise; if (a) this.choix(a.q.id); }
+      else if (prise.objet) this.#poser(prise.objet, ev.type === 'pointerup');
       else if (prise.bouge) this.lacetV += this.elan * 9;
       prise = null; c.classList.remove('saisi'); this.reveiller();
     };
@@ -234,11 +250,29 @@ export class Parc {
     c.addEventListener('pointerleave', () => { if (!prise) this.#survoler(null); });
   }
 
-  #pointer(ev) {
-    if (!this.cam) return;
+  /** L'appareil suit le pointeur dans un plan horizontal au-dessus des socles. */
+  #porter(a, ev) {
+    const { o, d } = this.#rayon(ev), t = (H_SOCLE + .55 - o[1]) / d[1];
+    a.porte = { x: o[0] + d[0] * t, z: o[2] + d[2] * t }; this.dessus = null;
+    for (const [id, s] of this.socles) if (Math.abs(a.porte.x - s.x) < s.l / 2 + .3 && Math.abs(a.porte.z - s.z) < s.p / 2 + .3) this.dessus = id;
+    this.reveiller();
+  }
+  #poser(a, valide) {
+    const id = this.dessus; this.dessus = null;
+    const chez = [...this.socles].find(([, s]) => Math.abs(a.b.x - s.b.x) <= s.b.l / 2 && Math.abs(a.b.z - s.b.z) <= s.b.p / 2)?.[0];
+    if (!valide || !id || id === chez) { a.porte = null; return; }
+    const s = this.socles.get(id); a.porte = { x: s.x, z: s.z }; this.deposer(a.q, id);
+  }
+
+  #rayon(ev) {
     const r = this.canvas.getBoundingClientRect(), { x, y, z, l, h, dx } = this.cam;
     const nx = ((ev.clientX - r.left) / r.width * 2 - 1 - dx) * l, ny = (1 - (ev.clientY - r.top) / r.height * 2) * h;
-    const o = [0, 1, 2].map(i => this.cible[i] + x[i] * nx + y[i] * ny + z[i] * 50), d = z.map(v => -v);
+    return { o: [0, 1, 2].map(i => this.cible[i] + x[i] * nx + y[i] * ny + z[i] * 50), d: z.map(v => -v) };
+  }
+
+  #pointer(ev) {
+    if (!this.cam) return;
+    const { o, d } = this.#rayon(ev);
     let mieux = null, tm = Infinity;
     for (const a of this.appareils.values()) {
       if (a.e < .5) continue;
@@ -269,8 +303,13 @@ export class Parc {
       o.vy += ((but - o.y) * raideur - o.vy * frein) * dt; o.y += o.vy * dt;
       if (Math.abs(o.vy) > .002 || Math.abs(but - o.y) > .002) bouge = true; else { o.y = but; o.vy = 0; }
     };
+    if (this.solo && !doux) { // balancement lent, demi-tour aux deux bouts
+      if (this.lacetV >= 1.35) this.sens = -1; else if (this.lacetV <= -.2) this.sens = 1;
+      this.lacetV += dt * .32 * (this.sens ?? -1); bouge = true;
+    }
+    this.lacetV = Math.min(1.35, Math.max(-.2, this.lacetV)); // les écrans restent face à nous
     vers(this, 'lacet', this.lacetV, 3.2);
-    const f = this.focus, but = f ? [f.x, H_SOCLE + .35, f.z] : [0, .3, 0];
+    const f = this.focus, but = f ? [f.x, H_SOCLE + .35, f.z] : [0, this.solo ? .8 + this.haut * .35 : .3, 0];
     but.forEach((v, i) => vers(this.cible, i, v, 5)); vers(this, 'zoom', f ? .36 : 1, 5);
     // Décalage horizontal : à droite du titre, ou à gauche du volet quand une fiche est ouverte
     const L = this.canvas.clientWidth, d = L <= 900 ? 0 : f ? -500 / L : .3;
@@ -282,9 +321,10 @@ export class Parc {
     for (const a of this.appareils.values()) {
       if (t - a.ne < a.retard) { bouge = true; continue; }
       const cache = this.filtre && a.q.etat !== this.filtre;
-      ressort(a, cache ? -.9 : a === this.vise ? .16 : 0, 130, 14); vers(a, 'e', cache ? 0 : 1, 9);
-      const loin = Math.hypot(a.b.x - a.x, a.b.z - a.z); vers(a, 'x', a.b.x, 3.4); vers(a, 'z', a.b.z, 3.4);
-      a.saut = doux ? 0 : Math.min(1.5, loin * .45);
+      ressort(a, cache ? -.9 : a.porte ? .55 : a === this.vise && !this.solo ? .16 : 0, 130, 14); vers(a, 'e', cache ? 0 : 1, 9);
+      const but = a.porte ?? a.b, v = a.porte ? 16 : 3.4, loin = Math.hypot(but.x - a.x, but.z - a.z); vers(a, 'x', but.x, v); vers(a, 'z', but.z, v);
+      a.saut = doux || a.porte ? 0 : Math.min(1.5, loin * .45);
+      const r = (t - a.refus) / 420; a.dx = r < 1 && !doux ? Math.sin(r * 22) * .13 * (1 - r) : 0; if (r < 1) bouge = true;
       if (a.q.etat === 'EN_PANNE' && !cache && !doux) bouge = true;
     }
     return bouge;
@@ -296,7 +336,7 @@ export class Parc {
     const boite = (x, y, z, l, h, p, r, a, col, em = 0) => { if (n < MAX) D.set([x, y, z, l, h, p, r, a, ...col, em], n++ * FLOTS); };
     for (const s of this.socles.values()) {
       const l = s.l / 2, p = s.p / 2;
-      boite(s.x, .09 + s.y, s.z, l + .16, .09, p + .16, .05, 0, s.reserve ? c.reserveBas : c.bas);
+      boite(s.x, .09 + s.y, s.z, l + .16, .09, p + .16, .05, 0, this.socles.get(this.dessus) === s ? c.actif : s.reserve ? c.reserveBas : c.bas, this.socles.get(this.dessus) === s ? .8 : 0);
       boite(s.x, .18 + (H_SOCLE - .18) / 2 + s.y, s.z, l, (H_SOCLE - .18) / 2, p, .07, 0, s.reserve ? c.reserve : c.haut);
     }
     const bat = calme() ? .8 : .62 + .38 * Math.sin(t * .0045);
@@ -304,12 +344,12 @@ export class Parc {
       if (a.e < .02 || t - a.ne < a.retard) continue;
       const cs = Math.cos(a.tour), sn = Math.sin(a.tour), e = a.e, y0 = H_SOCLE + a.y + a.saut, et = a.q.etat;
       if (et === 'EN_PANNE') boite(a.x, H_SOCLE + .004, a.z, .47 * e, .008, .47 * e, .01, 0, c.panne, .25 + .6 * bat);
-      else if (a === this.vise || a === this.focus) boite(a.x, H_SOCLE + .004, a.z, .47, .008, .47, .01, 0, c.actif, .8);
+      else if (a === this.focus || (a === this.vise && !a.porte && !this.solo)) boite(a.x, H_SOCLE + .004, a.z, .47, .008, .47, .01, 0, c.actif, .8);
       for (const [x, y, z, l, h, p, m] of FORMES[a.genre]) {
         let col = c[m] ?? c.eteint, em = 0;
         if (et === 'REFORME') col = c.platre;
-        else if (m === 'ecran') { if (et === 'EN_SERVICE') { col = c.actif; em = .92; } else if (et === 'EN_PANNE') { col = c.panne; em = .35 + .65 * bat; } else col = c.eteint; }
-        boite(a.x + (x * cs + z * sn) * e, y0 + y * e, a.z + (-x * sn + z * cs) * e, l * e, h * e, p * e, .022, a.tour, col, em);
+        else if (m === 'ecran') { if (et === 'EN_SERVICE') { col = c.actif; em = .92; } else col = c.eteint; }
+        boite(a.x + (a.dx ?? 0) + (x * cs + z * sn) * e, y0 + y * e, a.z + (-x * sn + z * cs) * e, l * e, h * e, p * e, .022, a.tour, col, em);
       }
     }
     return n;
@@ -338,14 +378,21 @@ export class Parc {
   }
 
   #image(t) {
-    const gl = this.gl, c = this.canvas, dt = Math.min(.04, (t - this.avant) / 1000); this.avant = t;
+    const c = this.canvas, dt = Math.min(.04, (t - this.avant) / 1000); this.avant = t;
     const ratio = Math.min(devicePixelRatio || 1, 2), L = Math.round(c.clientWidth * ratio), H = Math.round(c.clientHeight * ratio);
     if (!L || !H || !this.socles.size) { this.tourne = false; return; }
     if (c.width !== L || c.height !== H) { c.width = L; c.height = H; }
     const bouge = this.#animer(t, dt);
+    this.#rendre(t, L, H);
+    if (this.vise) this.survol(this.vise.porte ? null : this.vise.q, this.position(this.vise), true);
+    if (bouge && this.visible && !document.hidden) requestAnimationFrame(x => this.#image(x)); else this.tourne = false;
+  }
+
+  #rendre(t, L, H, photo) {
+    const gl = this.gl, c = this.canvas;
     // Cadrage : sur grand écran, le parc se place à droite du titre
     const large = c.clientWidth > 900, part = large ? .66 : .94, asp = L / H, R = this.rayon + .3;
-    const h = Math.max(R / (asp * part), R * Math.sin(this.tangage) + .9) * this.zoom;
+    const h = photo?.h ?? (this.solo ? .75 + this.haut * .45 : Math.max(R / (asp * part), R * Math.sin(this.tangage) + .9) * this.zoom);
     const vers = [Math.sin(this.lacet) * Math.cos(this.tangage), Math.sin(this.tangage), Math.cos(this.lacet) * Math.cos(this.tangage)];
     const l = h * asp, dx = this.decal; this.cam = { ...ortho(this.cible, vers, l, h, dx), l, h, dx };
     const soleil = ortho([0, 0, 0], SOLEIL, R + 1, R + 1, 0, 40);
@@ -363,12 +410,20 @@ export class Parc {
     gl.uniform1i(b.u.uOmbre, 0); gl.uniform3fv(b.u.uL, SOLEIL); gl.uniform3fv(b.u.uOeil, this.cam.z); gl.uniform2f(b.u.uLum, this.palette.ciel, this.palette.soleil);
     gl.drawElementsInstanced(gl.TRIANGLES, this.nbIndices, gl.UNSIGNED_SHORT, 0, n);
 
+    if (photo) return;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const s = this.pSol; gl.useProgram(s.p); gl.uniformMatrix4fv(s.u.uVue, false, this.cam.m); gl.uniformMatrix4fv(s.u.uSoleil, false, soleil.m);
     gl.uniform1i(s.u.uOmbre, 0); gl.uniform4fv(s.u.uTeinte, this.palette.ombre); gl.bindVertexArray(this.vaoSol); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.#dessinerTextes(this.cam.m);
-    if (this.vise) this.survol(this.vise.q, this.position(this.vise), true);
-
-    if (bouge && this.visible && !document.hidden) requestAnimationFrame(x => this.#image(x)); else this.tourne = false;
   }
+}
+
+// ---- Vignettes : chaque type d'appareil photographié une fois par thème ----
+const vues = new Map(); let studio;
+/** Renvoie l'image du genre, ou null si WebGL est indisponible (l'icône prend alors le relais). */
+export function vignette(g) {
+  const sombre = document.documentElement.dataset.theme === 'sombre', cle = g + sombre;
+  if (studio === null) return null;
+  try { studio ??= new Parc(document.createElement('canvas')); if (!vues.has(cle)) vues.set(cle, studio.photo(g, sombre)); return vues.get(cle); }
+  catch { studio = null; return null; }
 }
