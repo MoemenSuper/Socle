@@ -1,5 +1,12 @@
 // Éléments d'interface réutilisés partout : transitions, messages, volet, formulaires.
-import { e, icone, calme } from './outils.js';
+import { e, icone, calme, genre } from './outils.js';
+import { vignette } from './parc3d.js';
+
+/** Vignette 3D d'un type d'équipement, ou son icône si la 3D est indisponible. */
+export function glyphe(type) {
+  const g = genre(type), src = vignette(g);
+  return `<span class="glyphe" data-genre="${g}">${src ? `<img src="${src}" alt="" width="40" height="40" draggable="false">` : icone(g)}</span>`;
+}
 
 /** Applique un changement du DOM avec une transition de vue si le navigateur le permet. */
 export function transition(changer, genre = '') {
@@ -76,6 +83,7 @@ export function formulaire({ titre, intro, champs, bouton, envoyer }) {
       <div class="actions"><button type="button" class="btn" data-annuler>Annuler</button><button class="btn btn-plein">${e(bouton)}</button></div></form>`);
     const f = d.querySelector('form'), general = d.querySelector('.err-generale');
     const erreur = (nom, txt) => { const i = f.elements[nom]; if (!i) return false; i.setAttribute('aria-invalid', txt ? 'true' : 'false'); document.getElementById(`c-${nom}-err`).textContent = txt; return true; };
+    f.querySelector('.champ :invalid')?.focus(); // premier champ encore vide
     d.addEventListener('abandon', () => fini(null));
     d.querySelector('[data-annuler]').onclick = () => { d.fermer(); fini(null); };
     f.addEventListener('input', ev => erreur(ev.target.name, ''));
