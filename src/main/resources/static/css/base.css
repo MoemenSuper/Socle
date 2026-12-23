@@ -110,7 +110,7 @@ dialog.part::backdrop { opacity: 0; transition: opacity .24s; }
 #volet.sans-entree { animation: none; }
 #volet.part { translate: 100% 0; transition: translate .24s cubic-bezier(.6, 0, .9, .4); }
 #volet > * + * { margin-top: 20px; }
-#volet .volet-fermer { position: absolute; right: 18px; top: 18px; margin: 0; }
+#volet .volet-fermer { position: fixed; z-index: 2; right: 26px; top: 16px; margin: 0; background: color-mix(in srgb, var(--surface) 82%, transparent); }
 @keyframes glisser { from { translate: 100% 0; } }
 @keyframes paraitre { from { opacity: 0; } }
 .f-tete { display: flex; align-items: center; gap: 18px; padding-right: 44px; margin-top: 0 !important; } .f-tete h2 { font-size: 1.62rem; margin: 3px 0; } .f-tete p { color: var(--encre-2); } .f-tete .etat { margin-top: 8px; }
