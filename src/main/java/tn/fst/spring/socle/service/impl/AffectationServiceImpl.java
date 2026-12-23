@@ -1,6 +1,7 @@
 package tn.fst.spring.socle.service.impl;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.fst.spring.socle.entity.Affectation;
 import tn.fst.spring.socle.entity.Employe;
 import tn.fst.spring.socle.entity.Equipement;
@@ -30,6 +31,7 @@ public class AffectationServiceImpl implements IAffectationService {
     }
 
     @Override
+    @Transactional
     public Affectation ajouterAffectation(Affectation affectation) {
         Equipement equipement = equipementRepository.findById(affectation.getEquipement().getId())
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -51,6 +53,8 @@ public class AffectationServiceImpl implements IAffectationService {
 
         affectation.setEquipement(equipement);
         affectation.setEmploye(employe);
+        equipement.setEtat(EtatEquipement.EN_SERVICE);
+        equipementRepository.save(equipement);
         return affectationRepository.save(affectation);
     }
 
@@ -88,6 +92,7 @@ public class AffectationServiceImpl implements IAffectationService {
     }
 
     @Override
+    @Transactional
     public Affectation restituerEquipement(Long id) {
         Affectation affectation = affectationRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -95,6 +100,12 @@ public class AffectationServiceImpl implements IAffectationService {
 
         if (!affectation.estActive()) {
             throw new IllegalStateException("Cet équipement a déjà été restitué");
+        }
+
+        Equipement equipement = affectation.getEquipement();
+        if (equipement.getEtat() == EtatEquipement.EN_SERVICE) {
+            equipement.setEtat(EtatEquipement.EN_STOCK);
+            equipementRepository.save(equipement);
         }
 
         affectation.setDateFin(LocalDate.now());
