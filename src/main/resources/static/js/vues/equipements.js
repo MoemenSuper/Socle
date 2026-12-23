@@ -35,7 +35,7 @@ function lignes() {
     && (!t || simple(`${nomEq(q)} ${q.numeroSerie} ${q.type?.libelle} ${nomP(affectationDe(q.id)?.employe)}`).includes(t)));
   if (!l.length) return `<tr><td colspan="5"><p class="vide">${bd.equipements.length ? 'Aucun équipement ne correspond à cette recherche.' : 'Le parc est vide. Ajoutez un premier équipement.'}</p></td></tr>`;
   return l.map((q, i) => { const a = affectationDe(q.id); return `<tr data-a="equipement" data-id="${q.id}" style="--i:${Math.min(i, 14)}">
-    <td><span class="cel-nom">${glyphe(q.type)}<span><button class="nu">${e(nomEq(q))}</button><small class="serie">${e(q.numeroSerie)}</small></span></span></td>
+    <td><span class="cel-nom">${glyphe(q)}<span><button class="nu">${e(nomEq(q))}</button><small class="serie">${e(q.numeroSerie)}</small></span></span></td>
     <td data-l="Type">${e(q.type?.libelle)}</td><td data-l="Détenteur">${a ? e(nomP(a.employe)) : '<span class="discret">Personne</span>'}</td>
     <td data-l="Garantie">${garantie(q)}</td><td data-l="État">${etat(q.etat)}</td></tr>`; }).join('');
 }
