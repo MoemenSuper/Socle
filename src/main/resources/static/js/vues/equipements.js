@@ -2,9 +2,21 @@
 import { api, bd, trouver, affectationDe } from '../api.js';
 import { e, icone, etat, nomEq, nomP, genre, pluriel, relatif, dateLongue, dateCourte, joursAvant, enDate, ETATS, STATUTS, STATUTS_M } from '../outils.js';
 import { pages, fiches, actions, fiche, supprimer, tenter } from '../navigation.js';
-import { fermerVolet } from '../ui.js';
+import { fermerVolet, glyphe } from '../ui.js';
 import * as form from '../formulaires.js';
 import { leParc } from './accueil.js';
+import { Parc } from '../parc3d.js';
+
+let modele = null, toile = null;
+/** Place dans la fiche l'appareil en 3D, sur son socle. */
+function montrerModele(q) {
+  const lieu = document.querySelector('#volet .f-modele'); if (!lieu) return;
+  try {
+    toile ??= Object.assign(document.createElement('canvas'), { ariaHidden: 'true' });
+    modele ??= new Parc(toile, { solo: true });
+    lieu.append(toile); modele.theme(document.documentElement.dataset.theme === 'sombre'); modele.maj([{ id: q.id, nom: '', items: [q] }]);
+  } catch { lieu.remove(); }
+}
 
 const f = { texte: '', etat: '', type: '' };
 const simple = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -23,7 +35,7 @@ function lignes() {
     && (!t || simple(`${nomEq(q)} ${q.numeroSerie} ${q.type?.libelle} ${nomP(affectationDe(q.id)?.employe)}`).includes(t)));
   if (!l.length) return `<tr><td colspan="5"><p class="vide">${bd.equipements.length ? 'Aucun équipement ne correspond à cette recherche.' : 'Le parc est vide. Ajoutez un premier équipement.'}</p></td></tr>`;
   return l.map((q, i) => { const a = affectationDe(q.id); return `<tr data-a="equipement" data-id="${q.id}" style="--i:${Math.min(i, 14)}">
-    <td><span class="cel-nom"><span class="glyphe">${icone(genre(q.type), 20)}</span><span><button class="nu">${e(nomEq(q))}</button><small class="serie">${e(q.numeroSerie)}</small></span></span></td>
+    <td><span class="cel-nom">${glyphe(q.type)}<span><button class="nu">${e(nomEq(q))}</button><small class="serie">${e(q.numeroSerie)}</small></span></span></td>
     <td data-l="Type">${e(q.type?.libelle)}</td><td data-l="Détenteur">${a ? e(nomP(a.employe)) : '<span class="discret">Personne</span>'}</td>
     <td data-l="Garantie">${garantie(q)}</td><td data-l="État">${etat(q.etat)}</td></tr>`; }).join('');
 }
@@ -62,7 +74,7 @@ fiches.equipement = {
   html(id) {
     const q = trouver('equipements', id); if (!q) return '';
     const a = affectationDe(id), libre = !a && ['EN_STOCK', 'EN_SERVICE'].includes(q.etat);
-    return `<header class="f-tete"><span class="f-glyphe">${icone(genre(q.type), 34)}</span><div><h2>${e(nomEq(q))}</h2><p class="serie">${e(q.numeroSerie)}</p>${etat(q.etat)}</div></header>
+    return `<div class="f-modele"></div><header class="f-tete"><div><h2>${e(nomEq(q))}</h2><p class="serie">${e(q.numeroSerie)}</p>${etat(q.etat)}</div></header>
       <div class="f-detenteur">${a ? `<div><b>${e(nomP(a.employe))}</b><small>${e(a.employe.departement?.nom)}, depuis le ${dateLongue(a.dateDebut)}</small></div><button class="btn" data-a="restituer" data-id="${a.id}">${icone('retour')}Restituer</button>`
         : `<div><b>Personne ne l'utilise</b><small>${libre ? 'Disponible pour une affectation' : 'Un équipement en panne ou réformé ne peut pas être affecté'}</small></div>${libre ? `<button class="btn btn-plein" data-a="affecter" data-id="${id}">Affecter</button>` : ''}`}</div>
       <dl class="f-infos"><div><dt>Type</dt><dd>${e(q.type?.libelle)}</dd></div><div><dt>Achat</dt><dd>${dateLongue(q.dateAchat)}</dd></div><div class="large"><dt>${q.dateFinGarantie ? 'Garantie jusqu\'au ' + dateLongue(q.dateFinGarantie) : 'Garantie'}</dt><dd>${garantie(q)}</dd></div></dl>
@@ -70,12 +82,12 @@ fiches.equipement = {
       <h3>Historique</h3><ol class="histoire">${histoire(q)}</ol>
       <footer class="f-pied"><button class="btn" data-a="equipement-form" data-id="${id}">${icone('crayon')}Modifier</button><button class="btn btn-danger" data-a="equipement-suppr" data-id="${id}">${icone('corbeille')}Supprimer</button></footer>`;
   },
-  ouvrir: id => leParc()?.viser(id), fermer: () => leParc()?.viser(null),
+  ouvrir: id => { montrerModele(trouver('equipements', id)); leParc()?.viser(id); }, fermer: () => leParc()?.viser(null),
 };
 
 fiches.types = {
   html: () => `<header class="f-tete"><div><h2>Types d'équipement</h2><p>La forme dans le parc 3D dépend du nom du type.</p></div></header>
-    <ul class="lignes f-liste">${bd.types.map(t => `<li><span class="ligne"><span class="glyphe">${icone(genre(t))}</span><span class="l-titre"><b>${e(t.libelle)}</b><small>${pluriel(bd.equipements.filter(q => q.type?.id === t.id).length, 'équipement')}</small></span>
+    <ul class="lignes f-liste">${bd.types.map(t => `<li><span class="ligne">${glyphe(t)}<span class="l-titre"><b>${e(t.libelle)}</b><small>${pluriel(bd.equipements.filter(q => q.type?.id === t.id).length, 'équipement')}</small></span>
       <button class="rond" data-a="type-form" data-id="${t.id}" aria-label="Renommer ${e(t.libelle)}">${icone('crayon')}</button><button class="rond" data-a="type-suppr" data-id="${t.id}" aria-label="Supprimer ${e(t.libelle)}">${icone('corbeille')}</button></span></li>`).join('')}</ul>
     <footer class="f-pied"><button class="btn btn-plein" data-a="type-form">${icone('plus')}Ajouter un type</button></footer>`,
 };

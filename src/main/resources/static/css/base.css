@@ -90,6 +90,7 @@ main { padding: 0 var(--marge) 80px; max-width: 1720px; margin: auto; }
 .avatar { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--vert-doux); color: var(--vert); font: 700 .9rem/1 var(--titre); flex: none; }
 :root[data-theme=clair] .avatar { color: #05573f; }
 .avatar.grand { width: 58px; height: 58px; border-radius: 17px; font-size: 1.25rem; } .avatar.mini { width: 26px; height: 26px; border-radius: 8px; font-size: .66rem; }
+.glyphe img { display: block; transition: scale .35s var(--sortie); } :is(tr, button, li):hover > .glyphe img, tr:hover .glyphe img { scale: 1.18; }
 .glyphe { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--creux); color: var(--encre-2); flex: none; }
 
 /* Listes de lignes cliquables */
@@ -113,7 +114,7 @@ dialog.part::backdrop { opacity: 0; transition: opacity .24s; }
 @keyframes glisser { from { translate: 100% 0; } }
 @keyframes paraitre { from { opacity: 0; } }
 .f-tete { display: flex; align-items: center; gap: 18px; padding-right: 44px; margin-top: 0 !important; } .f-tete h2 { font-size: 1.62rem; margin: 3px 0; } .f-tete p { color: var(--encre-2); } .f-tete .etat { margin-top: 8px; }
-.f-glyphe { display: grid; place-items: center; width: 82px; height: 82px; border-radius: 22px; background: var(--vert-doux); color: var(--vert); flex: none; }
+.f-modele { height: 236px; margin: -30px -32px 0 !important; background: linear-gradient(var(--fond), var(--creux)); overflow: hidden; } .f-modele canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } .f-modele canvas.saisi { cursor: grabbing; } #volet .f-modele + .f-tete { margin-top: 20px !important; }
 .f-detenteur { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: var(--creux); border-radius: var(--r); padding: 15px 17px; } .f-detenteur small { display: block; }
 .f-infos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .f-infos .large { grid-column: 1 / -1; } dt { color: var(--encre-2); font-size: .87rem; } dd { margin: 0; font-weight: 700; }
 .f-actions { display: flex; flex-wrap: wrap; gap: 9px; }
@@ -169,5 +170,5 @@ main { view-transition-name: vue; }
 @media (max-width: 1180px) {
   .barre { flex-wrap: wrap; height: auto; padding-top: 10px; row-gap: 6px; } nav { order: 5; width: 100%; padding-bottom: 8px; } .nav-actif { bottom: 8px; } .marque { margin-right: auto; } .bouton-recherche { margin-left: 0; }
 }
-@media (max-width: 620px) { kbd { display: none; } .bouton-recherche { width: 40px; padding: 0; justify-content: center; } #volet { padding: 24px 18px 0; } .f-pied { margin: 30px -18px 0 !important; padding: 13px 18px; } .boite-corps { padding: 22px 18px; } .f-glyphe { width: 64px; height: 64px; } }
+@media (max-width: 620px) { kbd { display: none; } .bouton-recherche { width: 40px; padding: 0; justify-content: center; } #volet { padding: 24px 18px 0; } .f-pied { margin: 30px -18px 0 !important; padding: 13px 18px; } .boite-corps { padding: 22px 18px; } .f-modele { margin: -24px -18px 0 !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; } }
