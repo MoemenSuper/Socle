@@ -73,7 +73,7 @@ function garanties() {
   const l = bd.equipements.filter(q => q.etat !== 'REFORME' && q.dateFinGarantie && joursAvant(q.dateFinGarantie) <= 240)
     .sort((a, b) => a.dateFinGarantie.localeCompare(b.dateFinGarantie)).slice(0, 5);
   if (!l.length) return '<p class="vide">Aucune garantie n\'expire dans les huit prochains mois.</p>';
-  return `<ul class="lignes">${l.map((q, i) => `<li style="--i:${i}"><button data-a="equipement" data-id="${q.id}">${glyphe(q.type)}
+  return `<ul class="lignes">${l.map((q, i) => `<li style="--i:${i}"><button data-a="equipement" data-id="${q.id}">${glyphe(q)}
     <span class="l-titre"><b>${e(nomEq(q))}</b><small class="serie">${e(q.numeroSerie)}</small></span><span class="l-fin ${joursAvant(q.dateFinGarantie) < 60 ? 'proche' : ''}">${relatif(q.dateFinGarantie)}</span></button></li>`).join('')}</ul>`;
 }
 

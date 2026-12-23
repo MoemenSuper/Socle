@@ -2,10 +2,10 @@
 import { e, icone, calme, genre } from './outils.js';
 import { vignette } from './parc3d.js';
 
-/** Vignette 3D d'un type d'équipement, ou son icône si la 3D est indisponible. */
-export function glyphe(type) {
-  const g = genre(type), src = vignette(g);
-  return `<span class="glyphe" data-genre="${g}">${src ? `<img src="${src}" alt="" width="40" height="40" draggable="false">` : icone(g)}</span>`;
+/** Vignette 3D d'un équipement (ou d'un type), ou son icône si la 3D est indisponible. */
+export function glyphe(x) {
+  const q = 'libelle' in x ? { type: x } : x, src = vignette(q);
+  return `<span class="glyphe">${src ? `<img src="${src}" alt="" width="40" height="40" draggable="false">` : icone(genre(q.type))}</span>`;
 }
 
 /** Applique un changement du DOM avec une transition de vue si le navigateur le permet. */
