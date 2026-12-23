@@ -14,6 +14,7 @@ import './vues/maintenance.js';
 
 const racine = document.documentElement, vue = document.getElementById('vue'), volet = document.getElementById('volet');
 
+let pret = false;
 function marquer() {
   const nav = document.querySelector('nav'), lien = nav.querySelector(`a[href="#/${chemin()}"]`), trait = nav.querySelector('.nav-actif');
   nav.querySelectorAll('a').forEach(a => a === lien ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -23,7 +24,7 @@ function marquer() {
   nav.scrollTo({ left: lien.offsetLeft - nav.clientWidth / 2 + lien.offsetWidth / 2, behavior: premier || calme() ? 'auto' : 'smooth' });
 }
 
-function theme(sombre) { racine.dataset.theme = sombre ? 'sombre' : 'clair'; document.getElementById('theme').innerHTML = icone(sombre ? 'soleil' : 'lune'); leParc()?.theme(sombre); }
+function theme(sombre) { racine.dataset.theme = sombre ? 'sombre' : 'clair'; document.getElementById('theme').innerHTML = icone(sombre ? 'soleil' : 'lune'); leParc()?.theme(sombre); if (pret) rendre(); }
 actions.theme = (_, el) => {
   const sombre = racine.dataset.theme !== 'sombre', r = el.getBoundingClientRect();
   racine.style.setProperty('--tx', r.left + r.width / 2 + 'px'); racine.style.setProperty('--ty', r.top + r.height / 2 + 'px');
@@ -42,7 +43,6 @@ document.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && e
 volet.addEventListener('cancel', ev => { ev.preventDefault(); fermerVolet(); });
 volet.addEventListener('pointerdown', ev => { if (ev.target === volet && ev.clientX < volet.getBoundingClientRect().left) fermerVolet(); });
 
-let pret = false;
 window.addEventListener('hashchange', () => {
   if (!pret) return;
   if (volet.open) fermerVolet();
