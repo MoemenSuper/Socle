@@ -2,7 +2,7 @@
 import { api, bd, trouver } from '../api.js';
 import { e, icone, priorite, nomEq, nomP, initiales, genre, pluriel, relatif, dateLongue, STATUTS, RANG } from '../outils.js';
 import { pages, fiches, actions, fiche, rafraichir, supprimer } from '../navigation.js';
-import { message, fermerVolet, voletOuvert } from '../ui.js';
+import { message, fermerVolet, voletOuvert, glyphe } from '../ui.js';
 import * as form from '../formulaires.js';
 
 const VIDES = { OUVERT: 'Aucun ticket en attente', ASSIGNE: 'Aucun ticket assigné', EN_COURS: 'Aucune réparation en cours', RESOLU: 'Rien de résolu pour l\'instant' };
@@ -52,7 +52,7 @@ fiches.ticket = {
     return `<header class="f-tete"><div>${priorite(t.priorite)}<h2>${e(t.titre)}</h2><p>Déclaré par <button class="lien" data-a="employe" data-id="${t.declarant.id}">${e(nomP(t.declarant))}</button> ${relatif(t.dateCreation)}</p></div></header>
       <div class="etapes" role="group" aria-label="Statut du ticket" style="--p:${rang / 3}">${etapes.map((s, i) => `<button data-a="ticket-statut" data-id="${id}" data-statut="${s}" class="${i <= rang ? 'faite' : ''}" ${i === rang ? 'aria-current="step"' : ''}><i>${i < rang || clos ? icone('coche', 13) : ''}</i>${STATUTS[s]}</button>`).join('')}</div>
       ${t.description ? `<p class="f-desc">${e(t.description)}</p>` : ''}
-      <ul class="lignes f-liste"><li><button data-a="equipement" data-id="${t.equipement.id}"><span class="glyphe">${icone(genre(t.equipement.type))}</span><span class="l-titre"><b>${e(nomEq(t.equipement))}</b><small class="serie">${e(t.equipement.numeroSerie)}</small></span></button></li>
+      <ul class="lignes f-liste"><li><button data-a="equipement" data-id="${t.equipement.id}">${glyphe(t.equipement.type)}<span class="l-titre"><b>${e(nomEq(t.equipement))}</b><small class="serie">${e(t.equipement.numeroSerie)}</small></span></button></li>
         <li><span class="ligne"><span class="glyphe">${icone('personne')}</span><span class="l-titre"><b>${t.technicien ? e(nomP(t.technicien)) : 'Aucun technicien'}</b><small>${t.technicien ? 'Technicien assigné' : 'Le ticket reste ouvert tant que personne n\'est assigné'}</small></span>${clos ? '' : `<button class="btn" data-a="assigner" data-id="${id}">${t.technicien ? 'Changer' : 'Assigner'}</button>`}</span></li></ul>
       <h3>Interventions${total ? `<span>${total} min au total</span>` : ''}</h3>
       ${t.interventions.length ? `<ol class="histoire">${[...t.interventions].sort((a, b) => b.dateIntervention.localeCompare(a.dateIntervention) || b.id - a.id).map(i => `<li><time>${i.dureeMinutes} min</time><div><b>${e(i.description || 'Intervention')}</b><small>${e(nomP(i.technicien))}, ${dateLongue(i.dateIntervention)}</small></div>${clos ? '' : `<button class="rond" data-a="intervention-suppr" data-id="${id}" data-int="${i.id}" aria-label="Supprimer cette intervention">${icone('corbeille', 16)}</button>`}</li>`).join('')}</ol>` : '<p class="vide">Il en faut au moins une pour résoudre le ticket.</p>'}
