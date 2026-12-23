@@ -73,4 +73,12 @@ public class MaintenanceController {
         return ResponseEntity.ok(maintenances);
     }
 
+    @PutMapping("/{id}/realisation")
+    public ResponseEntity<Maintenance> realiserMaintenance(@PathVariable Long id) {
+
+        Maintenance suivante = maintenanceService.realiserMaintenance(id);
+
+        return ResponseEntity.ok(suivante);
+    }
+
 }
