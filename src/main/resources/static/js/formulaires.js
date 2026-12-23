@@ -58,16 +58,22 @@ export const technicien = p => saisir({
   envoyer: envoi('techniciens', p),
 }, p ? 'Technicien modifié' : 'Technicien ajouté');
 
-export function affectation({ equipement: q, employe: p } = {}) {
-  const libres = bd.equipements.filter(x => !affectationDe(x.id) && ['EN_STOCK', 'EN_SERVICE'].includes(x.etat));
+/** `rendre` : affectation en cours à clôturer d'abord, quand l'équipement change de mains. */
+export function affectation({ equipement: q, employe: p, departement: d, rendre } = {}) {
+  let rendu = !rendre;
+  const libres = bd.equipements.filter(x => (rendre ? x.id === q.id : !affectationDe(x.id)) && ['EN_STOCK', 'EN_SERVICE'].includes(x.etat)),
+    gens = d ? bd.employes.filter(x => x.departement?.id === d.id) : bd.employes;
   return saisir({
-    titre: 'Affecter un équipement', bouton: 'Affecter',
-    intro: libres.length ? 'Seuls les équipements disponibles sont proposés.' : 'Aucun équipement disponible en ce moment.',
+    titre: d ? `Affecter au département ${d.nom}` : 'Affecter un équipement', bouton: 'Affecter',
+    intro: rendre ? `${nomP(rendre.employe)} rendra ${nomEq(q)} à la date d'aujourd'hui.` : libres.length ? 'Seuls les équipements disponibles sont proposés.' : 'Aucun équipement disponible en ce moment.',
     champs: [
       { nom: 'equipement', label: 'Équipement', type: 'select', requis: true, vide: 'Choisir', options: libres.map(optEq), valeur: q?.id },
-      { nom: 'employe', label: 'Employé', type: 'select', requis: true, vide: 'Choisir', options: bd.employes.map(optP), valeur: p?.id },
+      { nom: 'employe', label: 'Employé', type: 'select', requis: true, vide: 'Choisir', options: gens.map(optP), valeur: p?.id ?? (gens.length === 1 ? gens[0].id : undefined) },
       { nom: 'dateDebut', label: 'À partir du', type: 'date', requis: true, valeur: iso() }],
-    envoyer: envoi('affectations', null, v => ({ ...v, equipement: ref(v.equipement), employe: ref(v.employe) })),
+    envoyer: async v => {
+      if (!rendu) { await api('PUT', `affectations/${rendre.id}/restitution`); rendu = true; }
+      return api('POST', 'affectations', { ...v, equipement: ref(v.equipement), employe: ref(v.employe) });
+    },
   }, 'Équipement affecté');
 }
 
