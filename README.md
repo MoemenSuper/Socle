@@ -2,7 +2,7 @@
 
 Application de gestion de parc informatique et de support : équipements, employés, affectations, tickets, interventions et maintenance.
 
-[![Un ordinateur en stock est glissé vers le département Marketing, puis affecté à un employé](socle-apercu.gif)](socle-demo.mp4)
+[![Un ordinateur en stock est glissé vers le département Marketing, puis affecté à un employé](socle-apercu.webp)](socle-demo.mp4)
 
 **[Voir la démonstration complète (1 min 28)](socle-demo.mp4)**
 
